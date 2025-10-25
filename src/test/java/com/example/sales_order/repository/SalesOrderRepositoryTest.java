@@ -1,5 +1,6 @@
 package com.example.sales_order.repository;
 
+import com.example.sales_order.entity.CatalogItem;
 import com.example.sales_order.entity.PurchasedItem;
 import com.example.sales_order.entity.SalesOrder;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,14 +36,23 @@ class SalesOrderRepositoryTest {
     @Autowired
     private PurchasedItemRepository purchasedItemRepository;
 
+    @Autowired
+    private CatalogItemRepository catalogItemRepository;
+
     private SalesOrder order;
 
     @BeforeEach
     void setUp() {
+        // Create and save CatalogItem first
+        CatalogItem catalogItem = new CatalogItem();
+        catalogItem.setName("Keyboard");
+        catalogItem.setCurrentPrice(new BigDecimal("250.50"));
+        catalogItem = catalogItemRepository.save(catalogItem); // SAVE first
+
         PurchasedItem item = new PurchasedItem();
-        item.setItemName("Keyboard");
-        item.setPrice(new BigDecimal("250.50"));
+        item.setCatalogItem(catalogItem); // assign saved catalogItem
         item.setQuantity(1);
+        item.setPriceAtPurchase(catalogItem.getCurrentPrice());
 
         order = new SalesOrder();
         order.setCustomerName("John Doe");
@@ -51,6 +61,7 @@ class SalesOrderRepositoryTest {
 
         item.setSalesOrder(order);
     }
+
 
     @Test
     @Order(1)

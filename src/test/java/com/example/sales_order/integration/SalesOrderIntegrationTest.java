@@ -1,9 +1,12 @@
 package com.example.sales_order.integration;
 
 import com.example.sales_order.SalesOrderApplication;
+import com.example.sales_order.dto.CatalogItemDTO;
 import com.example.sales_order.dto.PurchasedItemDTO;
 import com.example.sales_order.dto.SalesOrderRequestDTO;
+import com.example.sales_order.entity.CatalogItem;
 import com.example.sales_order.entity.SalesOrder;
+import com.example.sales_order.repository.CatalogItemRepository;
 import com.example.sales_order.repository.SalesOrderRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -46,6 +49,9 @@ public class SalesOrderIntegrationTest {
     @Autowired
     private SalesOrderRepository salesOrderRepository;
 
+    @Autowired
+    private CatalogItemRepository catalogItemRepository;
+
     @Container
     public static PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:15")
             .withDatabaseName("testdb")
@@ -63,22 +69,39 @@ public class SalesOrderIntegrationTest {
 
     @Test
     void testCreateSalesOrderIntegration() throws Exception {
-        // Given
-        PurchasedItemDTO item1 = new PurchasedItemDTO("Keyboard", new BigDecimal("200.50"), 1);
-        PurchasedItemDTO item2 = new PurchasedItemDTO("Mouse", new BigDecimal("50.00"), 2);
+
+        // Save catalog items first
+        CatalogItem catalogItem1 = new CatalogItem();
+        catalogItem1.setName("Keyboard");
+        catalogItem1.setCurrentPrice(new BigDecimal("200.50"));
+        catalogItemRepository.save(catalogItem1);
+
+        CatalogItem catalogItem2 = new CatalogItem();
+        catalogItem2.setName("Mouse pad");
+        catalogItem2.setCurrentPrice(new BigDecimal("100.50"));
+        catalogItemRepository.save(catalogItem2);
+
+        // Create DTOs referencing the saved catalog items
+        CatalogItemDTO catalogItemDTO1 = new CatalogItemDTO("Keyboard", new BigDecimal("200.50"));
+        CatalogItemDTO catalogItemDTO2 = new CatalogItemDTO("Mouse pad", new BigDecimal("100.50"));
+
+        PurchasedItemDTO item1 = new PurchasedItemDTO(catalogItemDTO1, 1);
+        PurchasedItemDTO item2 = new PurchasedItemDTO(catalogItemDTO2, 2);
         SalesOrderRequestDTO requestDTO = new SalesOrderRequestDTO(null, "John Doe", List.of(item1, item2));
 
-        // When + Then
+        // Perform POST request
         mockMvc.perform(post("/salesorders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.customerName").value("John Doe"))
-                .andExpect(jsonPath("$.purchasedItemsList[0].itemName").value("Keyboard"));
+                .andExpect(jsonPath("$.purchasedItemsList[0].catalogItem.name").value("Keyboard"))
+                .andExpect(jsonPath("$.purchasedItemsList[1].catalogItem.name").value("Mouse pad"));
 
         // Verify DB
         List<SalesOrder> allOrders = salesOrderRepository.findAll();
         assertThat(allOrders).hasSize(1);
         assertThat(allOrders.get(0).getCustomerName()).isEqualTo("John Doe");
     }
+
 }

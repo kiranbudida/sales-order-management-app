@@ -1,7 +1,9 @@
 package com.example.sales_order.service;
 
+import com.example.sales_order.entity.CatalogItem;
 import com.example.sales_order.entity.PurchasedItem;
 import com.example.sales_order.entity.SalesOrder;
+import com.example.sales_order.repository.CatalogItemRepository;
 import com.example.sales_order.repository.SalesOrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,6 +11,7 @@ import org.mockito.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,19 +22,32 @@ class SalesOrderServiceTest {
     @Mock
     private SalesOrderRepository salesOrderRepository;
 
+    @Mock
+    private CatalogItemRepository catalogItemRepository;
+
     @InjectMocks
     private SalesOrderServiceImpl salesOrderService;
+
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+
+        // Stub catalogItemRepository
+        when(catalogItemRepository.findByName("Keyboard"))
+                .thenReturn(Optional.of(new CatalogItem(1L, "Keyboard", new BigDecimal("200.50"))));
+        when(catalogItemRepository.findByName("Mouse pad"))
+                .thenReturn(Optional.of(new CatalogItem(2L, "Mouse pad", new BigDecimal("100.50"))));
     }
+
 
     @Test
     void testCreateSalesOrder_CalculatesTotalsCorrectly() {
+        CatalogItem catalogItem1 = new CatalogItem(1L, "Keyboard", new BigDecimal("200.50"));
+        CatalogItem catalogItem2 = new CatalogItem(1L, "Mouse pad", new BigDecimal("100.50"));
         // Given
-        PurchasedItem item1 = new PurchasedItem(null, "Keyboard", new BigDecimal("200.50"), 2, null);
-        PurchasedItem item2 = new PurchasedItem(null, "Mouse", new BigDecimal("100.00"), 1, null);
+        PurchasedItem item1 = new PurchasedItem(1L, 1, catalogItem1, null, new BigDecimal("200.50"));
+        PurchasedItem item2 = new PurchasedItem(1L, 1, catalogItem2, null, new BigDecimal("100.50"));
 
         SalesOrder inputOrder = new SalesOrder();
         inputOrder.setCustomerName("John Doe");

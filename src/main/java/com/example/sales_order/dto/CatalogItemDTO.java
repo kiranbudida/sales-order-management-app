@@ -3,11 +3,15 @@ package com.example.sales_order.dto;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class CatalogItemDTO {
     @NotBlank(message = "Item name should not be empty")
     @Pattern(regexp = "^[a-zA-Z\\s]+$", message = "Item name should contain only alphabets and spaces")

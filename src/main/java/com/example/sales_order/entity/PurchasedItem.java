@@ -20,13 +20,18 @@ public class PurchasedItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    private String itemName;
-    private BigDecimal price;
     private Integer quantity;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "catalog_item_id", nullable = false)
+    private CatalogItem catalogItem;
 
     @ManyToOne
     @JoinColumn(name = "sales_order_id")
     @JsonBackReference
     private SalesOrder salesOrder;
+
+    @Column(nullable = false)
+    private BigDecimal priceAtPurchase; // snapshot of the price at order time
 
 }

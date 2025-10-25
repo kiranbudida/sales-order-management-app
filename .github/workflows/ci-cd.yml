@@ -1,6 +1,5 @@
 name: CI/CD Pipeline
 
-# Run this workflow on push and pull request events
 on:
   push:
     branches:
@@ -24,12 +23,40 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: maven
 
-      # Step 3: Start Docker (Testcontainers)
-      - name: Start Docker
-        run: |
-          docker info
+      # Step 3: Verify Docker (required for Testcontainers)
+      - name: Verify Docker setup
+        run: docker info
 
-      # Step 4: Build the project
+      # Step 4: Build + run all tests (unit + integration)
       - name: Build with Maven
-        run: mvn clean install -DskipTests=false
+        run: mvn clean verify -B
+
+      # Step 5: Start Spring Boot app (in background)
+      - name: Start Spring Boot app
+        run: nohup mvn spring-boot:run > target/app.log 2>&1 &
+
+      # Step 6: Wait for app to start
+      - name: Wait for app to start
+        run: |
+          echo "Waiting for Spring Boot to start..."
+          for i in {1..20}; do
+            if curl -s http://localhost:8080/actuator/health | grep -q "UP"; then
+              echo "App is up!"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "App failed to start in time" && exit 1
+
+      # Step 7: Export OpenAPI spec (Swagger JSON)
+      - name: Export OpenAPI spec
+        run: curl http://localhost:8080/v3/api-docs -o target/openapi.json
+
+      # Step 8: Upload OpenAPI file as artifact (to download from Actions)
+      - name: Upload OpenAPI spec artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-spec
+          path: target/openapi.json

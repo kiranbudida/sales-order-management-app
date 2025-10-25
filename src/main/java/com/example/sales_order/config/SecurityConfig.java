@@ -4,6 +4,7 @@ import com.example.sales_order.security.CustomUserDetailsService;
 import com.example.sales_order.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -13,7 +14,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.authentication.ProviderManager;
 
 @Configuration
 public class SecurityConfig {
@@ -33,7 +33,13 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/salesorders/**").hasRole("ADMIN")
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/salesorders/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/salesorders/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,"/salesorders/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/catalogitems/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/catalogitems/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/catalogitems/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

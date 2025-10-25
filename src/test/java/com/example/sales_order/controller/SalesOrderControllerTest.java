@@ -1,8 +1,10 @@
 package com.example.sales_order.controller;
 
+import com.example.sales_order.dto.CatalogItemDTO;
 import com.example.sales_order.dto.PurchasedItemDTO;
 import com.example.sales_order.dto.SalesOrderRequestDTO;
 import com.example.sales_order.dto.SalesOrderResponseDTO;
+import com.example.sales_order.entity.CatalogItem;
 import com.example.sales_order.entity.PurchasedItem;
 import com.example.sales_order.entity.SalesOrder;
 import com.example.sales_order.mapper.SalesOrderMapper;
@@ -52,17 +54,20 @@ public class SalesOrderControllerTest {
     @WithMockUser
     void testCreateSalesOrder() throws Exception {
 
+        CatalogItemDTO catalogItemDTO = new CatalogItemDTO("Keyboard", new BigDecimal("200.50"));
+        CatalogItem catalogItem = new CatalogItem(1L, "Keyboard", new BigDecimal("200.50"));
         // --- Input DTO ---
         PurchasedItemDTO purchasedItemDTO =
-                new PurchasedItemDTO("Keyboard", new BigDecimal("200.50"), 1);
+                new PurchasedItemDTO(catalogItemDTO, 1);
         List<PurchasedItemDTO> purchasedItemsList = List.of(purchasedItemDTO);
 
         SalesOrderRequestDTO salesOrderRequestDTO =
                 new SalesOrderRequestDTO(1L, "Customer", purchasedItemsList);
 
+
         // --- Entity ---
         PurchasedItem purchasedItem =
-                new PurchasedItem(1L, "Keyboard", new BigDecimal("200.50"), 1, null);
+                new PurchasedItem(1L, 1, catalogItem, null, new BigDecimal("200.50"));
         SalesOrder salesOrder = new SalesOrder();
         salesOrder.setId(1L);
         salesOrder.setCustomerName("Customer");
@@ -99,6 +104,6 @@ public class SalesOrderControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.customerName").value("Customer"))
-                .andExpect(jsonPath("$.purchasedItemsList[0].itemName").value("Keyboard"));
+                .andExpect(jsonPath("$.purchasedItemsList[0].catalogItem.name").value("Keyboard"));
     }
 }

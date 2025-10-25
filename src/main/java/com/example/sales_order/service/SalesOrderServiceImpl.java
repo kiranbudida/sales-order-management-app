@@ -1,8 +1,10 @@
 package com.example.sales_order.service;
 
+import com.example.sales_order.entity.CatalogItem;
 import com.example.sales_order.entity.SalesOrder;
 import com.example.sales_order.exception.OrderAlreadyCancelledException;
 import com.example.sales_order.exception.ResourceNotFoundException;
+import com.example.sales_order.repository.CatalogItemRepository;
 import com.example.sales_order.repository.SalesOrderRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,9 +19,12 @@ import java.time.LocalDateTime;
 @Transactional
 public class SalesOrderServiceImpl implements SalesOrderService {
     private final SalesOrderRepository repo;
+    private final CatalogItemRepository catalogItemRepository;
 
-    public SalesOrderServiceImpl(SalesOrderRepository repository) {
+    public SalesOrderServiceImpl(SalesOrderRepository repository,
+                                 CatalogItemRepository catalogRepo) {
         this.repo = repository;
+        this.catalogItemRepository = catalogRepo;
     }
 
     @Override
@@ -27,12 +32,20 @@ public class SalesOrderServiceImpl implements SalesOrderService {
 
         order.setCreationDate(LocalDate.now());
 
-        // Set parent in items
-        order.setItemsParent();
+        // For each purchased item, link it to the actual CatalogItem and set priceAtPurchase
+        order.getPurchasedItemsList().forEach(item -> {
+            // Lookup catalog item by name (or use ID if passed)
+            CatalogItem catalogItem = catalogItemRepository.findByName(item.getCatalogItem().getName())
+                    .orElseThrow(() -> new RuntimeException("Catalog item not found: " + item.getCatalogItem().getName()));
 
-        // Calculate subTotal
+            item.setCatalogItem(catalogItem);
+            item.setPriceAtPurchase(catalogItem.getCurrentPrice()); // snapshot at purchase
+            item.setSalesOrder(order); // set parent link
+        });
+
+        // Calculate subTotal from catalog prices
         BigDecimal subTotal = order.getPurchasedItemsList().stream()
-                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .map(item -> item.getPriceAtPurchase().multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         order.setSubTotal(subTotal);
 
@@ -44,6 +57,7 @@ public class SalesOrderServiceImpl implements SalesOrderService {
         order.setTotal(subTotal.add(vat));
 
         return repo.save(order);
+
     }
 
     @Override
