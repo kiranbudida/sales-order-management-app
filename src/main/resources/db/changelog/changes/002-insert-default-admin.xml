@@ -21,7 +21,8 @@
             <column name="id" valueNumeric="1"/>
             <column name="username" value="admin"/>
             <!-- BCrypt hash for password "admin123" -->
-            <column name="password" value="$2a$10$FhDQykZJiQeTfUo.6Yq6XekVxL1HpeFxQpJxFsO84S8tZOH17gVnS"/>
+            <column name="password" value="$2a$10$awHjDlK/d1/wWe.J9dNyWuWjdbV60zCZHZ/QIg1v98f6yMpWa6iwu"/>
+
         </insert>
     </changeSet>
 
